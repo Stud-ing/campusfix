@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Complaint {{ r.id }} - CampusFix{% endblock %}
+{% block body %}
+<h1>Complaint #{{ r.id }}: {{ r.category }}</h1>
+<div class="cols"><section class="card">
+<p>{{ r.description }}</p>
+<dl><dt>Location</dt><dd>{{ r.location }}</dd>
+<dt>Priority</dt><dd><span class="tag {{ r.priority|lower }}">{{ r.priority }}</span></dd>
+<dt>Status</dt><dd>{{ r.status }}</dd><dt>Assigned to</dt><dd>{{ r.assignee or 'Nobody yet' }}</dd>
+<dt>Reported</dt><dd>{{ when(r.created_at) }} ({{ r.report_count }} report{{ 's' if r.report_count > 1 }})</dd>
+<dt>Due</dt><dd>{{ when(r.due_at) }}{% if late(r) %} <span class="tag overdue">Overdue</span>{% endif %}</dd></dl>
+{% if session.staff %}{% for n in next %}<form class="inline" method="post" action="{{ url_for('move', cid=r.id) }}">
+<input type="hidden" name="status" value="{{ n }}">
+{% if n == 'Assigned' %}<label>Assign to <input name="assignee" required maxlength="60"></label>{% endif %}
+<button>Mark as {{ n }}</button></form>{% endfor %}{% endif %}
+</section>
+<aside><h2>History</h2><ol class="hist">{% for e in events %}<li><small>{{ when(e.at) }}</small>{{ e.note }}</li>{% endfor %}</ol></aside></div>
+{% endblock %}

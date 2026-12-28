@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}CampusFix{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header><a class="brand" href="{{ url_for('dashboard') }}">CampusFix</a>
+<nav><a href="{{ url_for('dashboard') }}">Dashboard</a>
+<a href="{{ url_for('report') }}">Report a problem</a>
+{% if session.staff %}<form method="post" action="{{ url_for('logout') }}"><button class="link">Sign out</button></form>
+{% else %}<a href="{{ url_for('login') }}">Staff sign-in</a>{% endif %}</nav></header>
+<main>
+{% for kind, text in get_flashed_messages(with_categories=true) %}<p class="flash {{ kind }}" role="status">{{ text }}</p>{% endfor %}
+{% block body %}{% endblock %}
+</main>
+</body></html>

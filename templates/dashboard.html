@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - CampusFix{% endblock %}
+{% block body %}
+<div class="row"><h1>Maintenance dashboard</h1>
+{% if session.staff %}<form method="post" action="{{ url_for('check') }}"><button>Run overdue check now</button></form>{% endif %}</div>
+<section class="stats">
+<div><b>{{ s.open }}</b>Open complaints</div>
+<div class="{{ 'bad' if s.overdue }}"><b>{{ s.overdue }}</b>Past deadline</div>
+<div><b>{{ s.resolved }}</b>Resolved</div>
+<div><b>{{ s.avg_hours if s.avg_hours is not none else '-' }}</b>Average hours to resolve</div>
+<div><b>{{ s.pending_alerts }}</b>Slack alerts waiting</div>
+</section>
+<div class="cols"><section>
+<form class="filter" method="get">
+<label>Status <select name="status"><option value="">All</option>{% for x in rules.TRANSITIONS %}<option {{ 'selected' if x == status }}>{{ x }}</option>{% endfor %}</select></label>
+<label>Category <select name="category"><option value="">All</option>{% for x in rules.CATEGORIES %}<option {{ 'selected' if x == category }}>{{ x }}</option>{% endfor %}</select></label>
+<button>Filter</button></form>
+<table><thead><tr><th>No.</th><th>Problem</th><th>Priority</th><th>Status</th><th>Due</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.id }}</td>
+<td><a href="{{ url_for('detail', cid=r.id) }}">{{ r.category }}, {{ r.location }}</a>{% if r.report_count > 1 %} <small>({{ r.report_count }} reports)</small>{% endif %}</td>
+<td><span class="tag {{ r.priority|lower }}">{{ r.priority }}</span></td><td>{{ r.status }}</td>
+<td>{{ when(r.due_at) }}{% if late(r) %} <span class="tag overdue">Overdue</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5">No complaints match. <a href="{{ url_for('report') }}">Report a problem</a></td></tr>{% endfor %}
+</tbody></table></section>
+<aside><h2>Open by category</h2>
+{% for c in s.by_category %}<div class="bar"><span>{{ c.category }}</span><i style="width:{{ 100 * c.n / s.by_category[0].n }}%"></i><b>{{ c.n }}</b></div>{% else %}<p>Nothing open.</p>{% endfor %}
+</aside></div>
+{% endblock %}
