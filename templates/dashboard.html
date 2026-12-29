@@ -1,28 +1,131 @@
 {% extends "base.html" %}
 {% block title %}Dashboard - CampusFix{% endblock %}
 {% block body %}
-<div class="row"><h1>Maintenance dashboard</h1>
-{% if session.staff %}<form method="post" action="{{ url_for('check') }}"><button>Run overdue check now</button></form>{% endif %}</div>
-<section class="stats">
-<div><b>{{ s.open }}</b>Open complaints</div>
-<div class="{{ 'bad' if s.overdue }}"><b>{{ s.overdue }}</b>Past deadline</div>
-<div><b>{{ s.resolved }}</b>Resolved</div>
-<div><b>{{ s.avg_hours if s.avg_hours is not none else '-' }}</b>Average hours to resolve</div>
-<div><b>{{ s.pending_alerts }}</b>Slack alerts waiting</div>
-</section>
-<div class="cols"><section>
-<form class="filter" method="get">
-<label>Status <select name="status"><option value="">All</option>{% for x in rules.TRANSITIONS %}<option {{ 'selected' if x == status }}>{{ x }}</option>{% endfor %}</select></label>
-<label>Category <select name="category"><option value="">All</option>{% for x in rules.CATEGORIES %}<option {{ 'selected' if x == category }}>{{ x }}</option>{% endfor %}</select></label>
-<button>Filter</button></form>
-<table><thead><tr><th>No.</th><th>Problem</th><th>Priority</th><th>Status</th><th>Due</th></tr></thead><tbody>
-{% for r in rows %}<tr><td>{{ r.id }}</td>
-<td><a href="{{ url_for('detail', cid=r.id) }}">{{ r.category }}, {{ r.location }}</a>{% if r.report_count > 1 %} <small>({{ r.report_count }} reports)</small>{% endif %}</td>
-<td><span class="tag {{ r.priority|lower }}">{{ r.priority }}</span></td><td>{{ r.status }}</td>
-<td>{{ when(r.due_at) }}{% if late(r) %} <span class="tag overdue">Overdue</span>{% endif %}</td></tr>
-{% else %}<tr><td colspan="5">No complaints match. <a href="{{ url_for('report') }}">Report a problem</a></td></tr>{% endfor %}
-</tbody></table></section>
-<aside><h2>Open by category</h2>
-{% for c in s.by_category %}<div class="bar"><span>{{ c.category }}</span><i style="width:{{ 100 * c.n / s.by_category[0].n }}%"></i><b>{{ c.n }}</b></div>{% else %}<p>Nothing open.</p>{% endfor %}
-</aside></div>
+<div class="dashboard">
+  <div class="row">
+    <h1>Maintenance dashboard</h1>
+    {% if session.staff %}
+      <form method="post" action="{{ url_for('check') }}">
+        <button>Run overdue check now</button>
+      </form>
+    {% endif %}
+  </div>
+
+  {# These totals cover the whole campus, even when the table is filtered. #}
+  <section class="metrics" aria-label="All complaints">
+    <div class="metric">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 5H6a2 2 0 0 0-2 2v13h16V7a2 2 0 0 0-2-2h-3M8 11h8m-8 4h5"/>
+        <rect x="9" y="3" width="6" height="4" rx="1"/>
+      </svg>
+      <b>{{ s.open }}</b> <span>Unresolved</span>
+    </div>
+    <div class="metric {{ 'late-count' if s.overdue }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3zM12 9v5m0 3v.1"/>
+      </svg>
+      <b>{{ s.overdue }}</b> <span>Overdue</span>
+    </div>
+    <div class="metric fixed-count">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>
+      </svg>
+      <b>{{ s.resolved }}</b> <span>Resolved</span>
+    </div>
+    <div class="metric fix-time">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+      </svg>
+      <b>{{ '%g h'|format(s.avg_hours) if s.avg_hours is not none else '—' }}</b>
+      <span>Avg. fix time</span>
+    </div>
+    <div class="metric alert-count">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 9a6 6 0 0 1 12 0q0 5 2 8H4q2-3 2-8m4 11a3 3 0 0 0 4 0"/>
+      </svg>
+      <b>{{ s.pending_alerts }}</b> <span>Slack alerts waiting</span>
+    </div>
+  </section>
+
+  <div class="dashboard-grid">
+    <section class="complaints" aria-labelledby="complaints-heading">
+      <div class="list-heading">
+        <h2 id="complaints-heading">Complaints <span>{{ rows|length }}</span></h2>
+        <form class="filters" method="get">
+          <select name="status" aria-label="Status">
+            <option value="">All statuses</option>
+            {% for x in rules.TRANSITIONS %}
+              <option {{ 'selected' if x == status }}>{{ x }}</option>
+            {% endfor %}
+          </select>
+          <select name="category" aria-label="Category">
+            <option value="">All categories</option>
+            {% for x in rules.CATEGORIES %}
+              <option {{ 'selected' if x == category }}>{{ x }}</option>
+            {% endfor %}
+          </select>
+          <button>Filter</button>
+          {% if status or category %}<a href="{{ url_for('dashboard') }}">Clear filters</a>{% endif %}
+        </form>
+      </div>
+
+      <table aria-labelledby="complaints-heading">
+        <thead>
+          <tr>
+            <th scope="col">Problem</th>
+            <th scope="col">Priority</th>
+            <th scope="col">Status</th>
+            <th scope="col">Due</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+            <tr class="complaint-row">
+              <td class="problem">
+                <a href="{{ url_for('detail', cid=r.id) }}">
+                  {{ r.category }} <small>#{{ r.id }}</small>
+                  <span>{{ r.location }}</span>
+                </a>
+                {% if r.report_count > 1 %}<small>{{ r.report_count }} reports</small>{% endif %}
+              </td>
+              <td class="priority">
+                <span class="priority-{{ r.priority|lower }}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0"/></svg>
+                  {{ r.priority }}
+                </span>
+              </td>
+              <td class="status">
+                <span class="badge {{ r.status|lower|replace(' ', '-') }}">{{ r.status }}</span>
+              </td>
+              <td class="deadline">
+                <span class="mobile-label">Due </span><time datetime="{{ r.due_at }}">{{ when(r.due_at) }}</time>
+                {% if late(r) %}<strong>Overdue</strong>{% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" class="empty">
+              {% if status or category %}
+                No complaints match these filters. <a href="{{ url_for('dashboard') }}">Show all complaints</a>
+              {% else %}
+                No complaints yet. <a href="{{ url_for('report') }}">Report a problem</a>
+              {% endif %}
+            </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <aside>
+      <h2>Unresolved by category</h2>
+      {% for c in s.by_category %}
+        <div class="category-count">
+          <span>{{ c.category }}</span><b>{{ c.n }}</b>
+          <div class="track" aria-hidden="true"><div style="width:{{ 100 * c.n / s.by_category[0].n }}%"></div></div>
+        </div>
+      {% else %}
+        <p>No unresolved complaints.</p>
+      {% endfor %}
+    </aside>
+  </div>
+</div>
 {% endblock %}
