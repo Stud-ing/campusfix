@@ -2,7 +2,11 @@
 
 Campus maintenance complaints with deadlines and Slack alerts. Students report a fault, staff move it from Open to Resolved, and a watcher checks every five minutes for missed deadlines and posts one Slack alert for each.
 
-## Run it
+## Quick start on Windows
+
+Install Python, download this repository, then double-click `START_HERE.bat`. It installs Flask, asks for your Slack webhook URL, runs test case TC-01, adds demo data, sends the overdue alerts and opens the app. On Mac or Linux, run `python start.py`.
+
+## Run it step by step
 
 Needs Python 3.10 or later.
 
@@ -48,3 +52,4 @@ python -m unittest -v                              (all 14 tests)
 | `watcher.py` | Finds overdue complaints, sends waiting alerts |
 | `slack_notifier.py` | Builds and posts Slack messages |
 | `db.py` | SQLite tables and queries |
+| `start.py`, `START_HERE.bat` | One-step set-up and start |
