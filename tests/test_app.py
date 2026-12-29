@@ -26,6 +26,12 @@ class TestRules(unittest.TestCase):
                  for p in rules.SLA_HOURS}
         self.assertEqual(hours, {"Critical": 4, "High": 24, "Medium": 72, "Low": 168})
 
+    def test_resolved_complaint_is_never_overdue(self):
+        due = datetime(2026, 12, 21, 10, 0)
+        now = datetime(2026, 12, 25, 10, 0)
+        self.assertTrue(rules.is_overdue(due, now, "In Progress"))
+        self.assertFalse(rules.is_overdue(due, now, "Resolved"))
+
     def test_bad_form_names_each_field(self):
         _, errors = rules.validate({"category": "x", "priority": "x",
                                     "location": "", "description": "short"})
