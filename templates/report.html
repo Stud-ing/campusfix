@@ -6,9 +6,21 @@
 <form class="card" method="post">
 <label>Category<select name="category" required><option value="">Choose</option>{% for x in rules.CATEGORIES %}<option {{ 'selected' if x == form.category }}>{{ x }}</option>{% endfor %}</select></label>
 <label>Location<input name="location" required minlength="3" maxlength="80" placeholder="Room 204, Block B" value="{{ form.location or '' }}"></label>
-<label>What is wrong?<textarea name="description" required minlength="10" maxlength="500" rows="4">{{ form.description or '' }}</textarea></label>
+<label>What is wrong?<textarea id="description" aria-describedby="description-count" name="description" required minlength="10" maxlength="500" rows="4">{{ form.description or '' }}</textarea>
+<small id="description-count">10 to 500 characters</small></label>
 <label>Priority<select name="priority" required><option value="">Choose</option>{% for p, h in rules.SLA_HOURS.items() %}<option value="{{ p }}" {{ 'selected' if p == form.priority }}>{{ p }}: fix within {{ h }} hours</option>{% endfor %}</select></label>
 <p><small>Please do not write names or phone numbers. The text is posted to the staff Slack channel.</small></p>
 <button>Submit complaint</button>
 </form>
+<script>
+  const description = document.getElementById('description');
+  const count = document.getElementById('description-count');
+
+  function updateCount() {
+    count.textContent = description.value.length + ' / ' + description.maxLength;
+  }
+
+  description.addEventListener('input', updateCount);
+  updateCount();
+</script>
 {% endblock %}
