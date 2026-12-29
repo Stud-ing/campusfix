@@ -36,12 +36,21 @@ Open http://127.0.0.1:5000
 
 With the demo data loaded, two overdue alerts appear in the channel within seconds. Keep the URL secret: `.env` is already in `.gitignore`.
 
+## If Slack alerts do not arrive
+
+- Check that `SLACK_WEBHOOK_URL` in `.env` is the full link, starting with `https://hooks.slack.com/`. Restart the app after changing it.
+- Look at **Slack alerts waiting** on the dashboard. A number above 0 means the alert is saved and will be tried again within five minutes.
+- Look for `Slack alert failed` in the window running the app. `HTTPError` usually means the link is wrong or was removed. `URLError` usually means there is no internet.
+- Each complaint sends one overdue alert only, so a second check does not post it again.
+
 ## Tests
 
 ```
 python -m unittest tests.test_overdue_alert -v     (test case TC-01)
-python -m unittest -v                              (all 14 tests)
+python -m unittest -v                              (all 15 tests)
 ```
+
+GitHub also runs all the tests on every push. To send the demo alerts from GitHub, save the webhook URL as a repository secret called `SLACK_WEBHOOK_URL`, then open **Actions > Tests and Slack demo > Run workflow**.
 
 ## Files
 
