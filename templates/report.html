@@ -2,6 +2,7 @@
 {% block title %}Report a problem - CampusFix{% endblock %}
 {% block body %}
 <h1>Report a problem</h1>
+<p>After you submit, you’ll see your complaint number and deadline. New complaints also trigger a Slack alert for staff.</p>
 <form class="card" method="post">
 <label>Category<select name="category" required><option value="">Choose</option>{% for x in rules.CATEGORIES %}<option {{ 'selected' if x == form.category }}>{{ x }}</option>{% endfor %}</select></label>
 <label>Location<input name="location" required minlength="3" maxlength="80" placeholder="Room 204, Block B" value="{{ form.location or '' }}"></label>
